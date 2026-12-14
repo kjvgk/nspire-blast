@@ -1,0 +1,56 @@
+name: Build TI-Nspire BlockBlast (.tns)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install ARM toolchain and build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            git \
+            gcc-arm-none-eabi \
+            libnewlib-arm-none-eabi \
+            binutils-arm-none-eabi \
+            zlib1g-dev \
+            libboost-program-options-dev \
+            python3
+
+      - name: Cache Ndless SDK
+        id: cache-ndless
+        uses: actions/cache@v4
+        with:
+          path: /tmp/ndless-sdk
+          key: ndless-sdk-v1
+
+      - name: Build Ndless SDK (if not cached)
+        if: steps.cache-ndless.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 https://github.com/ndless-nspire/Ndless.git /tmp/Ndless
+          make -C /tmp/Ndless/ndless-sdk
+          cp -r /tmp/Ndless/ndless-sdk /tmp/ndless-sdk
+
+      - name: Compile BlockBlast.tns
+        run: |
+          export PATH="/tmp/ndless-sdk/bin:$PATH"
+          make clean
+          make
+
+      - name: Upload BlockBlast.tns artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlockBlast-CX-II
+          path: BlockBlast.tns
+          if-no-files-found: error
