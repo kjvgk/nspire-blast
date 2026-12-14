@@ -27,6 +27,10 @@ jobs:
             zlib1g-dev \
             libboost-program-options-dev \
             libssl-dev \
+            autoconf \
+            automake \
+            libtool \
+            pkg-config \
             python3
 
       - name: Cache Ndless SDK
@@ -34,7 +38,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/ndless-sdk
-          key: ndless-sdk-v4
+          key: ndless-sdk-v5
 
       - name: Build Ndless SDK (if not cached)
         if: steps.cache-ndless.outputs.cache-hit != 'true'
@@ -45,6 +49,7 @@ jobs:
           sed -i '1i #ifndef PATH_MAX\n#define PATH_MAX 1024\n#endif' /tmp/ndless-sdk/libsyscalls/stdlib.cpp
           sed -i 's/-std=c++11/-std=c++11 -include cstdint/g' /tmp/ndless-sdk/tools/genzehn/Makefile
           find /tmp/ndless-sdk -name "Makefile*" -exec sed -i 's/-Werror//g' {} +
+          export PATH="/tmp/ndless-sdk/bin:$PATH"
           make -C /tmp/ndless-sdk
 
       - name: Compile BlockBlast.tns
