@@ -9,54 +9,17 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install ARM toolchain and build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential \
-            git \
-            gcc-arm-none-eabi \
-            libnewlib-arm-none-eabi \
-            binutils-arm-none-eabi \
-            zlib1g-dev \
-            libboost-program-options-dev \
-            libssl-dev \
-            autoconf \
-            automake \
-            libtool \
-            pkg-config \
-            python3
-
-      - name: Cache Ndless SDK
-        id: cache-ndless
-        uses: actions/cache@v4
-        with:
-          path: /tmp/ndless-sdk
-          key: ndless-sdk-v7
-
-      - name: Build Ndless SDK (if not cached)
-        if: steps.cache-ndless.outputs.cache-hit != 'true'
-        run: |
-          git clone --recurse-submodules --depth 1 https://github.com/ndless-nspire/Ndless.git /tmp/Ndless
-          mv /tmp/Ndless/ndless-sdk /tmp/ndless-sdk
-          rm -rf /tmp/Ndless
-          sed -i '1i #ifndef PATH_MAX\n#define PATH_MAX 1024\n#endif' /tmp/ndless-sdk/libsyscalls/stdlib.cpp
-          printf '\nextern "C" __attribute__((weak)) void _fini(void) {}\n' >> /tmp/ndless-sdk/libsyscalls/stubs.cpp
-          sed -i 's/arm-none-eabi-g++/arm-none-eabi-g++ -Wl,-u,_malloc_r -Wl,-u,_free_r/g; s/arm-none-eabi-gcc/arm-none-eabi-gcc -Wl,-u,_malloc_r -Wl,-u,_free_r/g' /tmp/ndless-sdk/bin/nspire-ld
-          sed -i 's/-std=c++11/-std=c++11 -include cstdint/g' /tmp/ndless-sdk/tools/genzehn/Makefile
-          find /tmp/ndless-sdk -name "Makefile*" -exec sed -i 's/-Werror//g' {} +
-          export PATH="/tmp/ndless-sdk/bin:$PATH"
-          make -C /tmp/ndless-sdk
+      - name: Set up Ndless SDK and ARM toolchain
+        uses: Ziyang-Bai/setup-ndless@v1
 
       - name: Compile BlockBlast.tns
         run: |
-          export PATH="/tmp/ndless-sdk/bin:$PATH"
           make clean
           make
 
