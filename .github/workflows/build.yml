@@ -26,6 +26,7 @@ jobs:
             binutils-arm-none-eabi \
             zlib1g-dev \
             libboost-program-options-dev \
+            libssl-dev \
             python3
 
       - name: Cache Ndless SDK
@@ -33,14 +34,17 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/ndless-sdk
-          key: ndless-sdk-v1
+          key: ndless-sdk-v2
 
       - name: Build Ndless SDK (if not cached)
         if: steps.cache-ndless.outputs.cache-hit != 'true'
         run: |
           git clone --depth 1 https://github.com/ndless-nspire/Ndless.git /tmp/Ndless
-          make -C /tmp/Ndless/ndless-sdk
-          cp -r /tmp/Ndless/ndless-sdk /tmp/ndless-sdk
+          mv /tmp/Ndless/ndless-sdk /tmp/ndless-sdk
+          rm -rf /tmp/Ndless
+          sed -i '1i #include <climits>' /tmp/ndless-sdk/libsyscalls/stdlib.cpp
+          find /tmp/ndless-sdk -name "Makefile*" -exec sed -i 's/-Werror//g' {} +
+          make -C /tmp/ndless-sdk
 
       - name: Compile BlockBlast.tns
         run: |
