@@ -34,15 +34,16 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/ndless-sdk
-          key: ndless-sdk-v3
+          key: ndless-sdk-v4
 
       - name: Build Ndless SDK (if not cached)
         if: steps.cache-ndless.outputs.cache-hit != 'true'
         run: |
-          git clone --depth 1 https://github.com/ndless-nspire/Ndless.git /tmp/Ndless
+          git clone --recurse-submodules --depth 1 https://github.com/ndless-nspire/Ndless.git /tmp/Ndless
           mv /tmp/Ndless/ndless-sdk /tmp/ndless-sdk
           rm -rf /tmp/Ndless
           sed -i '1i #ifndef PATH_MAX\n#define PATH_MAX 1024\n#endif' /tmp/ndless-sdk/libsyscalls/stdlib.cpp
+          sed -i 's/-std=c++11/-std=c++11 -include cstdint/g' /tmp/ndless-sdk/tools/genzehn/Makefile
           find /tmp/ndless-sdk -name "Makefile*" -exec sed -i 's/-Werror//g' {} +
           make -C /tmp/ndless-sdk
 
